@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: logsentinel_user
+          POSTGRES_PASSWORD: logsentinel_pass
+          POSTGRES_DB: logsentinel
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U logsentinel_user -d logsentinel"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://logsentinel_user:logsentinel_pass@localhost:5432/logsentinel
+      LOGSENTINEL_TEST_DATABASE: "true"
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - name: Run formatting check and tests
+        run: mvn --batch-mode spotless:check verify

@@ -1,0 +1,145 @@
+package ma.emsi.logsentinel.dao;
+
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.TypedQuery;
+import ma.emsi.logsentinel.model.AppUser;
+import ma.emsi.logsentinel.model.DetectionRule;
+import ma.emsi.logsentinel.model.Incident;
+import ma.emsi.logsentinel.model.IncidentStatus;
+import ma.emsi.logsentinel.model.SecurityEvent;
+import ma.emsi.logsentinel.model.SecurityLog;
+import ma.emsi.logsentinel.persistence.JpaPersistence;
+
+import java.time.Instant;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Function;
+
+public class JpaIncidentDao extends AbstractJpaDao<Incident, Long> implements IncidentDao {
+    public JpaIncidentDao(JpaPersistence persistence) {
+        super(persistence, Incident.class);
+    }
+
+    @Override
+    public long countOpenByAnalyst(Long analystId) {
+        return persistence.withEntityManager(entityManager ->
+                entityManager.createQuery(
+                                "select count(incident) from Incident incident "
+                                        + "where incident.assignedAnalyst.id = :analystId "
+                                        + "and incident.status in :statuses",
+                                Long.class)
+                        .setParameter("analystId", analystId)
+                        .setParameter("statuses", List.of(
+                                IncidentStatus.OPEN,
+                                IncidentStatus.IN_PROGRESS,
+                                IncidentStatus.UNDER_REVIEW))
+                        .getSingleResult());
+    }
+
+    @Override
+    public Optional<Incident> findOpenForIpAndRule(
+            String ipAddress, Long ruleId, Instant from) {
+        return persistence.withEntityManager(entityManager -> {
+            List<Incident> matches = entityManager.createQuery(
+                                "select incident from Incident incident "
+                                        + "where incident.sourceIp = :ipAddress "
+                                        + "and incident.rule.id = :ruleId "
+                                        + "and incident.status <> :resolved "
+                                        + "and incident.createdAt >= :from "
+                                        + "order by incident.createdAt desc",
+                                Incident.class)
+                        .setParameter("ipAddress", ipAddress)
+                        .setParameter("ruleId", ruleId)
+                        .setParameter("resolved", IncidentStatus.RESOLVED)
+                        .setParameter("from", from)
+                        .setMaxResults(1)
+                        .getResultList();
+            if (matches.isEmpty()) {
+                return Optional.empty();
+            }
+            Long incidentId = matches.get(0).getId();
+            return entityManager.createQuery(
+                            "select distinct incident from Incident incident "
+                                    + "left join fetch incident.events "
+                                    + "where incident.id = :incidentId",
+                            Incident.class)
+                    .setParameter("incidentId", incidentId)
+                    .getResultStream()
+                    .findFirst();
+        });
+    }
+
+    @Override
+    public List<Incident> findByAssignedAnalyst(Long analystId) {
+        return persistence.withEntityManager(entityManager ->
+                incidentQuery(entityManager, "incident.assignedAnalyst.id = :analystId")
+                        .setParameter("analystId", analystId)
+                        .getResultList());
+    }
+
+    @Override
+    public Optional<Incident> findById(Long id) {
+        return persistence.withEntityManager(entityManager ->
+                entityManager.createQuery(
+                                "select distinct incident from Incident incident "
+                                        + "left join fetch incident.events "
+                                        + "where incident.id = :id",
+                                Incident.class)
+                        .setParameter("id", id)
+                        .getResultStream()
+                        .findFirst());
+    }
+
+    @Override
+    public List<Incident> findAll() {
+        return persistence.withEntityManager(entityManager ->
+                incidentQuery(entityManager, "1 = 1").getResultList());
+    }
+
+    @Override
+    public Incident save(Incident incident) {
+        return persistence.inTransaction(
+                () -> persistence.withEntityManager(
+                        entityManager -> saveWithEvents(entityManager, incident)));
+    }
+
+    private Incident saveWithEvents(EntityManager entityManager, Incident incident) {
+        if (incident.getAssignedAnalyst() != null) {
+            incident.setAssignedAnalyst(entityManager.getReference(
+                    AppUser.class, incident.getAssignedAnalyst().getId()));
+        }
+        if (incident.getRule() != null) {
+            incident.setRule(entityManager.getReference(
+                    DetectionRule.class, incident.getRule().getId()));
+        }
+        Incident managedIncident = persistOrMerge(entityManager, incident);
+        for (SecurityEvent event : incident.getEvents()) {
+            event.setIncident(managedIncident);
+            if (event.getRule() != null) {
+                event.setRule(entityManager.getReference(
+                        DetectionRule.class, event.getRule().getId()));
+            }
+            LinkedHashSet<SecurityLog> managedLogs = new LinkedHashSet<>();
+            for (SecurityLog log : event.getEvidenceLogs()) {
+                if (log.getId() != null) {
+                    managedLogs.add(entityManager.getReference(SecurityLog.class, log.getId()));
+                }
+            }
+            event.setEvidenceLogs(managedLogs);
+            if (event.getId() == null) {
+                entityManager.persist(event);
+            } else {
+                entityManager.merge(event);
+            }
+        }
+        return managedIncident;
+    }
+
+    private TypedQuery<Incident> incidentQuery(EntityManager entityManager, String predicate) {
+        return entityManager.createQuery(
+                    "select distinct incident from Incident incident "
+                            + "left join fetch incident.events where " + predicate,
+                    Incident.class);
+    }
+}

@@ -1,0 +1,32 @@
+# Maven
+target/
+.m2/
+
+# Other dependency caches and build outputs
+node_modules/
+.gradle/
+build/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+
+# VS Code
+.vscode/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# Local database files and Docker volume bind mounts
+logsentinel_pgdata/
+postgres_data/
+docker-data/
+
+# Logs
+*.log
+
+# Operating system files
+.DS_Store
+Thumbs.db
