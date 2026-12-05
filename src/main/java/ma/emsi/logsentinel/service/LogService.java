@@ -58,7 +58,8 @@ public class LogService {
                                 () -> new ValidationException("Unsupported log source: " + source));
         List<String> lines;
         try {
-            lines = Files.readAllLines(path, StandardCharsets.UTF_8);
+            // Invalid UTF-8 bytes in an uploaded file become U+FFFD instead of failing the import.
+            lines = new String(Files.readAllBytes(path), StandardCharsets.UTF_8).lines().toList();
         } catch (IOException exception) {
             throw new AppException("Could not read log file", exception);
         }

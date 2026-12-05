@@ -1,0 +1,38 @@
+<c:set var="me" value="${requestScope.currentUser}"/>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><c:out value="${pageTitle}"/> · LogSentinel</title>
+    <link rel="stylesheet" href="${ctx}/static/app.css">
+    <script src="${ctx}/static/app.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+    <a class="brand" href="${ctx}/">LogSentinel</a>
+    <c:if test="${not empty me}">
+        <nav>
+            <a href="${ctx}/incidents">Incidents</a>
+            <a href="${ctx}/logs">Logs</a>
+            <a href="${ctx}/rules">Rules</a>
+            <c:if test="${me.admin}">
+                <a href="${ctx}/logs/import">Import logs</a>
+                <a href="${ctx}/admin/users">Users</a>
+            </c:if>
+        </nav>
+        <form class="signout" method="post" action="${ctx}/logout">
+            <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}">
+            <span class="whoami"><c:out value="${me.username}"/> · <c:out value="${me.role.name}"/></span>
+            <button type="submit" class="link">Sign out</button>
+        </form>
+    </c:if>
+</header>
+<main>
+<c:if test="${not empty sessionScope.flash}">
+    <p class="flash flash-${sessionScope.flash.kind}" role="status"><c:out value="${sessionScope.flash.message}"/></p>
+    <c:remove var="flash" scope="session"/>
+</c:if>
+<c:if test="${not empty error}">
+    <p class="flash flash-error" role="alert"><c:out value="${error}"/></p>
+</c:if>

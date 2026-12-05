@@ -166,6 +166,15 @@ class JpaDaoPostgresTest {
             assertTrue(rules.isReferenced(rule.getId()));
             assertTrue(new JpaRoleDao(persistence).findByName(RoleName.ADMIN).isPresent());
 
+            // Regression: an incident read in one request and saved in another (as the web
+            // layer does for a status change) must not touch its events' lazy evidence logs.
+            Incident detached = incidents.findById(incident.getId()).orElseThrow();
+            detached.setStatus(IncidentStatus.IN_PROGRESS);
+            incidents.save(detached);
+            Incident reloaded = incidents.findById(incident.getId()).orElseThrow();
+            assertEquals(IncidentStatus.IN_PROGRESS, reloaded.getStatus());
+            assertEquals(1, reloaded.getEvents().size());
+
             Long eventId = event.getId();
             incidents.delete(incident.getId());
             assertTrue(incidents.findById(incident.getId()).isEmpty());

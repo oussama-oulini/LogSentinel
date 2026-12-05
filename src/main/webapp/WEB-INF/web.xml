@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<web-app xmlns="https://jakarta.ee/xml/ns/jakartaee"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-app_6_0.xsd"
+         version="6.0">
+    <display-name>LogSentinel</display-name>
+
+    <!-- Filters run in the order of their mappings below:
+         headers, then error handling (so it sees every later exception), authentication,
+         CSRF check, and finally the admin-only area. -->
+    <filter>
+        <filter-name>securityHeaders</filter-name>
+        <filter-class>ma.emsi.logsentinel.web.filter.SecurityHeadersFilter</filter-class>
+    </filter>
+    <filter>
+        <filter-name>errorHandling</filter-name>
+        <filter-class>ma.emsi.logsentinel.web.filter.ErrorHandlingFilter</filter-class>
+    </filter>
+    <filter>
+        <filter-name>authentication</filter-name>
+        <filter-class>ma.emsi.logsentinel.web.filter.AuthFilter</filter-class>
+    </filter>
+    <filter>
+        <filter-name>csrf</filter-name>
+        <filter-class>ma.emsi.logsentinel.web.filter.CsrfFilter</filter-class>
+    </filter>
+    <filter>
+        <filter-name>adminOnly</filter-name>
+        <filter-class>ma.emsi.logsentinel.web.filter.AdminFilter</filter-class>
+    </filter>
+
+    <filter-mapping>
+        <filter-name>securityHeaders</filter-name>
+        <url-pattern>/*</url-pattern>
+    </filter-mapping>
+    <filter-mapping>
+        <filter-name>errorHandling</filter-name>
+        <url-pattern>/*</url-pattern>
+    </filter-mapping>
+    <filter-mapping>
+        <filter-name>authentication</filter-name>
+        <url-pattern>/*</url-pattern>
+    </filter-mapping>
+    <filter-mapping>
+        <filter-name>csrf</filter-name>
+        <url-pattern>/*</url-pattern>
+    </filter-mapping>
+    <filter-mapping>
+        <filter-name>adminOnly</filter-name>
+        <url-pattern>/admin/*</url-pattern>
+    </filter-mapping>
+
+    <session-config>
+        <session-timeout>30</session-timeout>
+        <cookie-config>
+            <http-only>true</http-only>
+            <!-- Set to true when the application is served over HTTPS. -->
+            <secure>false</secure>
+        </cookie-config>
+        <tracking-mode>COOKIE</tracking-mode>
+    </session-config>
+
+    <!-- Every error, thrown or sent with sendError, is rendered by the same page. -->
+    <error-page>
+        <location>/WEB-INF/views/error.jsp</location>
+    </error-page>
+
+    <jsp-config>
+        <jsp-property-group>
+            <url-pattern>*.jsp</url-pattern>
+            <!-- Included fragments too, or they are read as ISO-8859-1. -->
+            <url-pattern>*.jspf</url-pattern>
+            <page-encoding>UTF-8</page-encoding>
+            <!-- Views only display data: scripting is disabled, logic stays in servlets. -->
+            <scripting-invalid>true</scripting-invalid>
+            <trim-directive-whitespaces>true</trim-directive-whitespaces>
+        </jsp-property-group>
+    </jsp-config>
+
+    <request-character-encoding>UTF-8</request-character-encoding>
+    <response-character-encoding>UTF-8</response-character-encoding>
+</web-app>

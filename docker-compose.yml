@@ -17,5 +17,29 @@ services:
       retries: 10
       start_period: 5s
 
+  # Web application on Tomcat 10.1. Start it with:
+  #   docker compose --profile app up -d --build --wait
+  logsentinel-app:
+    profiles: ["app"]
+    build: .
+    restart: unless-stopped
+    depends_on:
+      logsentinel-db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-logsentinel_user}:${POSTGRES_PASSWORD:-logsentinel_pass}@logsentinel-db:5432/${POSTGRES_DB:-logsentinel}
+      # Creates the first administrator account at startup when no active one exists.
+      LOGSENTINEL_ADMIN_USERNAME: ${LOGSENTINEL_ADMIN_USERNAME:-admin}
+      LOGSENTINEL_ADMIN_EMAIL: ${LOGSENTINEL_ADMIN_EMAIL:-admin@logsentinel.local}
+      LOGSENTINEL_ADMIN_PASSWORD: ${LOGSENTINEL_ADMIN_PASSWORD:-}
+    ports:
+      - "${LOGSENTINEL_HTTP_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/login > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
 volumes:
   logsentinel_pgdata:

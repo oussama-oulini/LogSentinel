@@ -10,6 +10,7 @@ import ma.emsi.logsentinel.exception.BusinessRuleException;
 import ma.emsi.logsentinel.exception.NotFoundException;
 import ma.emsi.logsentinel.model.AppUser;
 import ma.emsi.logsentinel.model.Incident;
+import ma.emsi.logsentinel.model.IncidentHistory;
 import ma.emsi.logsentinel.model.IncidentStatus;
 import ma.emsi.logsentinel.model.RoleName;
 import ma.emsi.logsentinel.model.SecurityEvent;
@@ -59,6 +60,12 @@ public class IncidentService {
         Incident incident = requireIncident(incidentId);
         PermissionChecker.requireOwnerOrAdmin(user, incident);
         return incident;
+    }
+
+    /** The status and assignment history of an incident the user may see. */
+    public List<IncidentHistory> history(AppUser user, Long incidentId) {
+        findById(user, incidentId);
+        return historyHelper.findByIncident(incidentId);
     }
 
     // ---------------------------------------------------------------- create

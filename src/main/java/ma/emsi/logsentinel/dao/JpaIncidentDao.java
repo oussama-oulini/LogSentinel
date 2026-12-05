@@ -3,6 +3,7 @@ package ma.emsi.logsentinel.dao;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -215,6 +216,12 @@ public class JpaIncidentDao extends AbstractJpaDao<Incident, Long> implements In
                                 entityManager -> saveWithEvents(entityManager, incident)));
     }
 
+    /**
+     * Saves the incident and links its events to it. New events are inserted; events already stored
+     * are immutable, so they are only re-pointed at the incident with one bulk update and their
+     * lazy collections (evidence logs) are never touched. This lets an incident loaded in an
+     * earlier request be saved without reloading its events.
+     */
     private Incident saveWithEvents(EntityManager entityManager, Incident incident) {
         if (incident.getAssignedAnalyst() != null) {
             incident.setAssignedAnalyst(
@@ -226,8 +233,21 @@ public class JpaIncidentDao extends AbstractJpaDao<Incident, Long> implements In
                     entityManager.getReference(DetectionRule.class, incident.getRule().getId()));
         }
         Incident managedIncident = persistOrMerge(entityManager, incident);
+        boolean eventsLoaded =
+                entityManager
+                        .getEntityManagerFactory()
+                        .getPersistenceUnitUtil()
+                        .isLoaded(incident, "events");
+        if (!eventsLoaded) {
+            return managedIncident;
+        }
+        List<Long> storedEventIds = new ArrayList<>();
         for (SecurityEvent event : incident.getEvents()) {
             event.setIncident(managedIncident);
+            if (event.getId() != null) {
+                storedEventIds.add(event.getId());
+                continue;
+            }
             if (event.getRule() != null) {
                 event.setRule(
                         entityManager.getReference(DetectionRule.class, event.getRule().getId()));
@@ -239,11 +259,17 @@ public class JpaIncidentDao extends AbstractJpaDao<Incident, Long> implements In
                 }
             }
             event.setEvidenceLogs(managedLogs);
-            if (event.getId() == null) {
-                entityManager.persist(event);
-            } else {
-                entityManager.merge(event);
-            }
+            entityManager.persist(event);
+        }
+        if (!storedEventIds.isEmpty()) {
+            entityManager
+                    .createQuery(
+                            "update SecurityEvent event set event.incident = :incident"
+                                    + " where event.id in :ids"
+                                    + " and (event.incident is null or event.incident <> :incident)")
+                    .setParameter("incident", managedIncident)
+                    .setParameter("ids", storedEventIds)
+                    .executeUpdate();
         }
         return managedIncident;
     }

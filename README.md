@@ -71,6 +71,41 @@ uses PostgreSQL with Hibernate/JPA and applies schema migrations with Flyway.
    docker compose down --volumes
    ```
 
+## Run the web application
+
+LogSentinel is a Jakarta EE web application (Servlet 6, JSP/JSTL) packaged as a
+war and served by Tomcat 10.1. Docker Compose builds it with JDK 17 and starts it
+next to PostgreSQL:
+
+1. In `.env`, set `LOGSENTINEL_ADMIN_PASSWORD` (at least 8 characters). On an
+   empty database the application creates the first administrator,
+   `LOGSENTINEL_ADMIN_USERNAME` (default `admin`), with this password. It never
+   changes an existing account.
+
+2. Build and start the application:
+
+   ```powershell
+   docker compose --profile app up -d --build --wait
+   ```
+
+3. Open <http://localhost:8080> and sign in. Change `LOGSENTINEL_HTTP_PORT` in
+   `.env` if port 8080 is taken.
+
+After a code change, run the same command again to rebuild and redeploy. Stop
+everything with `docker compose --profile app down`.
+
+Roles:
+
+- **ADMIN** manages accounts (`/admin/users`), detection rules, log imports and
+  every incident.
+- **ANALYST** sees and works on the incidents assigned to them, and reads logs
+  and rules.
+
+Security: passwords are hashed with BCrypt, every form carries a CSRF token,
+the session cookie is `HttpOnly` and `SameSite=Lax`, and responses send a
+strict Content-Security-Policy. Set `<secure>true</secure>` in
+`src/main/webapp/WEB-INF/web.xml` when serving over HTTPS.
+
 ## Trunk-based development
 
 - `main` is the shared, protected branch. Do not commit work directly to it.

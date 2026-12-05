@@ -1,12 +1,11 @@
 package ma.emsi.logsentinel.util;
 
+import java.time.Instant;
 import ma.emsi.logsentinel.dao.HistoryDao;
 import ma.emsi.logsentinel.model.AppUser;
 import ma.emsi.logsentinel.model.Incident;
 import ma.emsi.logsentinel.model.IncidentHistory;
 import ma.emsi.logsentinel.model.IncidentStatus;
-
-import java.time.Instant;
 
 public class HistoryHelper {
     private final HistoryDao historyDao;
@@ -15,8 +14,12 @@ public class HistoryHelper {
         this.historyDao = historyDao;
     }
 
-    public void record(Incident incident, IncidentStatus previous,
-                       IncidentStatus next, AppUser changedBy, String comment) {
+    public void record(
+            Incident incident,
+            IncidentStatus previous,
+            IncidentStatus next,
+            AppUser changedBy,
+            String comment) {
         IncidentHistory history = new IncidentHistory();
         history.setIncident(incident);
         history.setPreviousStatus(previous);
@@ -25,5 +28,9 @@ public class HistoryHelper {
         history.setComment(comment == null ? "" : comment);
         history.setChangedAt(Instant.now());
         historyDao.save(history);
+    }
+
+    public java.util.List<IncidentHistory> findByIncident(Long incidentId) {
+        return historyDao.findByIncident(incidentId);
     }
 }
