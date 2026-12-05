@@ -56,6 +56,19 @@ public class IncidentService {
         return incidentDao.search(criteria);
     }
 
+    /** Upper bound of an export, so one request cannot dump an unbounded table. */
+    public static final int MAX_EXPORT_ROWS = 10_000;
+
+    /** Every incident matching the filter that the user may see, for CSV/PDF export. */
+    public List<Incident> exportList(AppUser user, IncidentFilter filter) {
+        PermissionChecker.requireUser(user);
+        IncidentFilter criteria = filter == null ? IncidentFilter.all() : filter;
+        if (!user.isAdmin()) {
+            criteria = criteria.withAnalystId(user.getId());
+        }
+        return incidentDao.list(criteria, MAX_EXPORT_ROWS);
+    }
+
     public Incident findById(AppUser user, Long incidentId) {
         Incident incident = requireIncident(incidentId);
         PermissionChecker.requireOwnerOrAdmin(user, incident);

@@ -1,6 +1,7 @@
 package ma.emsi.logsentinel.web;
 
 import jakarta.servlet.ServletContext;
+import java.time.Clock;
 import ma.emsi.logsentinel.dao.JpaEventDao;
 import ma.emsi.logsentinel.dao.JpaHistoryDao;
 import ma.emsi.logsentinel.dao.JpaIncidentDao;
@@ -8,6 +9,7 @@ import ma.emsi.logsentinel.dao.JpaLogDao;
 import ma.emsi.logsentinel.dao.JpaNoteDao;
 import ma.emsi.logsentinel.dao.JpaRoleDao;
 import ma.emsi.logsentinel.dao.JpaRuleDao;
+import ma.emsi.logsentinel.dao.JpaStatsDao;
 import ma.emsi.logsentinel.dao.JpaUserDao;
 import ma.emsi.logsentinel.dao.UserDao;
 import ma.emsi.logsentinel.detection.RuleEvaluatorRegistry;
@@ -15,6 +17,7 @@ import ma.emsi.logsentinel.parser.ParserRegistry;
 import ma.emsi.logsentinel.persistence.JpaPersistence;
 import ma.emsi.logsentinel.service.AdminBootstrap;
 import ma.emsi.logsentinel.service.AuthService;
+import ma.emsi.logsentinel.service.DashboardService;
 import ma.emsi.logsentinel.service.DetectionEngine;
 import ma.emsi.logsentinel.service.IncidentService;
 import ma.emsi.logsentinel.service.LogService;
@@ -35,6 +38,7 @@ public record AppServices(
         LogService logService,
         IncidentService incidentService,
         NoteService noteService,
+        DashboardService dashboardService,
         AdminBootstrap adminBootstrap) {
 
     public static final String ATTRIBUTE = AppServices.class.getName();
@@ -70,6 +74,7 @@ public record AppServices(
                 new LogService(logDao, new ParserRegistry(), engine, persistence),
                 incidents,
                 new NoteService(noteDao, incidentDao),
+                new DashboardService(new JpaStatsDao(persistence), Clock.systemUTC()),
                 new AdminBootstrap(userDao, roleDao, auth));
     }
 

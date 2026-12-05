@@ -18,6 +18,7 @@ public final class WebPaths {
     }
 
     public static boolean isStatic(HttpServletRequest request) {
-        return path(request).startsWith("/static/");
+        String path = path(request);
+        return path.startsWith("/static/") || path.startsWith("/webjars/");
     }
 }

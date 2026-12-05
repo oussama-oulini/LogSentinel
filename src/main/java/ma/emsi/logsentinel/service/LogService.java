@@ -96,6 +96,25 @@ public class LogService {
         return logDao.search(criteria, type, severity);
     }
 
+    public static final int MAX_EXPORT_ROWS = 10_000;
+
+    /** Logs matching the criteria (its page is ignored), newest first, for CSV/PDF export. */
+    public List<SecurityLog> exportList(
+            AppUser user, SearchCriteria criteria, LogType type, Severity severity) {
+        PermissionChecker.requireUser(user);
+        SearchCriteria all =
+                criteria == null
+                        ? new SearchCriteria(null, null, null, null, 0, MAX_EXPORT_ROWS)
+                        : new SearchCriteria(
+                                criteria.keyword(),
+                                criteria.ipAddress(),
+                                criteria.from(),
+                                criteria.to(),
+                                0,
+                                MAX_EXPORT_ROWS);
+        return logDao.search(all, type, severity);
+    }
+
     public void deleteLog(AppUser admin, Long logId) {
         PermissionChecker.requireAdmin(admin);
         logDao.deleteById(logId);

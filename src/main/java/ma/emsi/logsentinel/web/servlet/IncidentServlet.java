@@ -16,6 +16,7 @@ import ma.emsi.logsentinel.model.Severity;
 import ma.emsi.logsentinel.service.IncidentService;
 import ma.emsi.logsentinel.service.dto.IncidentForm;
 import ma.emsi.logsentinel.util.IncidentFilter;
+import ma.emsi.logsentinel.web.Filters;
 import ma.emsi.logsentinel.web.Flash;
 import ma.emsi.logsentinel.web.Params;
 
@@ -156,17 +157,7 @@ public class IncidentServlet extends AppServlet {
 
     private void list(HttpServletRequest request, HttpServletResponse response, AppUser user)
             throws ServletException, IOException {
-        IncidentFilter filter =
-                new IncidentFilter(
-                        Params.optionalEnum(request, "status", IncidentStatus.class),
-                        Params.optionalEnum(request, "severity", Severity.class),
-                        user.isAdmin() ? Params.optionalLong(request, "analystId") : null,
-                        Params.string(request, "ip"),
-                        Params.string(request, "q"),
-                        Params.dayStart(request, "from"),
-                        Params.dayEnd(request, "to"),
-                        Params.intOrDefault(request, "page", 0),
-                        Params.intOrDefault(request, "size", 20));
+        IncidentFilter filter = Filters.incidents(request, user);
         request.setAttribute("page", incidents().search(user, filter));
         exposeFormChoices(request, user);
         render(request, response, "incidents/list");

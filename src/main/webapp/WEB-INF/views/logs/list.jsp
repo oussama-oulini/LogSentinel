@@ -40,6 +40,12 @@
     <button type="submit">Filter</button>
     <a href="${ctx}/logs">Reset</a>
 </form>
+<c:set var="exportQuery" value="${empty pageContext.request.queryString ? '' : '?' += pageContext.request.queryString}"/>
+<p class="export-links">
+    <span class="muted">Export these logs (up to 10,000, newest first):</span>
+    <a href="${ctx}/export/logs.csv${fn:escapeXml(exportQuery)}">CSV</a>
+    <a href="${ctx}/export/logs.pdf${fn:escapeXml(exportQuery)}">PDF</a>
+</p>
 
 <table class="logs">
     <thead>

@@ -113,6 +113,36 @@ public class JpaIncidentDao extends AbstractJpaDao<Incident, Long> implements In
     @Override
     public Page<Incident> search(IncidentFilter filter) {
         IncidentFilter criteria = filter == null ? IncidentFilter.all() : filter;
+        Where where = where(criteria);
+        return persistence.withEntityManager(
+                entityManager -> {
+                    TypedQuery<Long> count =
+                            entityManager.createQuery(
+                                    "select count(incident) from Incident incident" + where.jpql(),
+                                    Long.class);
+                    where.parameters().forEach(count::setParameter);
+                    List<Incident> content =
+                            listQuery(entityManager, where)
+                                    .setFirstResult(criteria.offset())
+                                    .setMaxResults(criteria.size())
+                                    .getResultList();
+                    return new Page<>(
+                            content, count.getSingleResult(), criteria.page(), criteria.size());
+                });
+    }
+
+    @Override
+    public List<Incident> list(IncidentFilter filter, int maxResults) {
+        Where where = where(filter == null ? IncidentFilter.all() : filter);
+        return persistence.withEntityManager(
+                entityManager ->
+                        listQuery(entityManager, where).setMaxResults(maxResults).getResultList());
+    }
+
+    /** A JPQL where clause and the values of its named parameters. */
+    private record Where(String jpql, Map<String, Object> parameters) {}
+
+    private static Where where(IncidentFilter criteria) {
         StringBuilder where = new StringBuilder(" where 1 = 1");
         Map<String, Object> parameters = new LinkedHashMap<>();
         if (criteria.status() != null) {
@@ -145,32 +175,20 @@ public class JpaIncidentDao extends AbstractJpaDao<Incident, Long> implements In
             where.append(" and incident.createdAt <= :to");
             parameters.put("to", criteria.to());
         }
-        return persistence.withEntityManager(
-                entityManager -> {
-                    TypedQuery<Long> count =
-                            entityManager.createQuery(
-                                    "select count(incident) from Incident incident" + where,
-                                    Long.class);
-                    TypedQuery<Incident> page =
-                            entityManager.createQuery(
-                                    "select incident from Incident incident "
-                                            + "left join fetch incident.assignedAnalyst "
-                                            + "left join fetch incident.rule"
-                                            + where
-                                            + " order by incident.createdAt desc, incident.id desc",
-                                    Incident.class);
-                    parameters.forEach(
-                            (name, value) -> {
-                                count.setParameter(name, value);
-                                page.setParameter(name, value);
-                            });
-                    List<Incident> content =
-                            page.setFirstResult(criteria.offset())
-                                    .setMaxResults(criteria.size())
-                                    .getResultList();
-                    return new Page<>(
-                            content, count.getSingleResult(), criteria.page(), criteria.size());
-                });
+        return new Where(where.toString(), parameters);
+    }
+
+    private static TypedQuery<Incident> listQuery(EntityManager entityManager, Where where) {
+        TypedQuery<Incident> query =
+                entityManager.createQuery(
+                        "select incident from Incident incident "
+                                + "left join fetch incident.assignedAnalyst "
+                                + "left join fetch incident.rule"
+                                + where.jpql()
+                                + " order by incident.createdAt desc, incident.id desc",
+                        Incident.class);
+        where.parameters().forEach(query::setParameter);
+        return query;
     }
 
     /**

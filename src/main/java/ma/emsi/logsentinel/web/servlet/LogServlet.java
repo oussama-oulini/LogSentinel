@@ -15,11 +15,9 @@ import java.util.List;
 import ma.emsi.logsentinel.exception.ForbiddenException;
 import ma.emsi.logsentinel.exception.ValidationException;
 import ma.emsi.logsentinel.model.AppUser;
-import ma.emsi.logsentinel.model.LogType;
 import ma.emsi.logsentinel.model.SecurityLog;
-import ma.emsi.logsentinel.model.Severity;
 import ma.emsi.logsentinel.service.LogService;
-import ma.emsi.logsentinel.util.SearchCriteria;
+import ma.emsi.logsentinel.web.Filters;
 import ma.emsi.logsentinel.web.Params;
 
 /**
@@ -80,19 +78,11 @@ public class LogServlet extends AppServlet {
     private void search(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         int page = Math.max(0, Params.intOrDefault(request, "page", 0));
-        SearchCriteria criteria =
-                new SearchCriteria(
-                        Params.string(request, "q"),
-                        Params.string(request, "ip"),
-                        Params.dayStart(request, "from"),
-                        Params.dayEnd(request, "to"),
-                        page,
-                        PAGE_SIZE);
         List<SecurityLog> found =
                 logs().search(
-                                criteria,
-                                Params.optionalEnum(request, "type", LogType.class),
-                                Params.optionalEnum(request, "severity", Severity.class));
+                                Filters.logs(request, page, PAGE_SIZE),
+                                Filters.logType(request),
+                                Filters.severity(request));
         request.setAttribute("logs", found);
         request.setAttribute("pageNumber", page);
         // A full page may be followed by more results (there is no count query for logs).

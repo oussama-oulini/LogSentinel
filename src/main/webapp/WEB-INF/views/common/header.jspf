@@ -7,12 +7,15 @@
     <title><c:out value="${pageTitle}"/> · LogSentinel</title>
     <link rel="stylesheet" href="${ctx}/static/app.css">
     <script src="${ctx}/static/app.js" defer></script>
+    <c:forEach items="${pageScripts}" var="script"><script src="${ctx}${script}" defer></script>
+    </c:forEach>
 </head>
 <body>
 <header class="topbar">
     <a class="brand" href="${ctx}/">LogSentinel</a>
     <c:if test="${not empty me}">
         <nav>
+            <a href="${ctx}/dashboard">Dashboard</a>
             <a href="${ctx}/incidents">Incidents</a>
             <a href="${ctx}/logs">Logs</a>
             <a href="${ctx}/rules">Rules</a>

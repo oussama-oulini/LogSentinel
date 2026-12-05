@@ -58,7 +58,9 @@ class JpaDaoPostgresTest {
             rule.setSeverity(Severity.HIGH);
             rule.setThreshold(3);
             rule.setTimeWindowMinutes(10);
-            rule.setEnabled(true);
+            // Disabled: the database is shared, and an enabled test rule would fire on real
+            // imports.
+            rule.setEnabled(false);
             rule.setCreatedAt(Instant.now());
             rule = rules.save(rule);
 

@@ -19,4 +19,7 @@ public interface IncidentDao extends GenericDao<Incident, Long> {
      * returned incidents is not loaded; use {@link #findById} for the detail view.
      */
     Page<Incident> search(IncidentFilter filter);
+
+    /** Every incident matching {@code filter} (its page is ignored), newest first, at most N. */
+    List<Incident> list(IncidentFilter filter, int maxResults);
 }
