@@ -28,6 +28,9 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-logsentinel_user}:${POSTGRES_PASSWORD:-logsentinel_pass}@logsentinel-db:5432/${POSTGRES_DB:-logsentinel}
+      # Loads the demonstration data set (accounts, rules, incidents, logs) once.
+      # Set LOGSENTINEL_DEMO_DATA=false in .env for an empty installation.
+      LOGSENTINEL_DEMO_DATA: ${LOGSENTINEL_DEMO_DATA:-true}
       # Creates the first administrator account at startup when no active one exists.
       LOGSENTINEL_ADMIN_USERNAME: ${LOGSENTINEL_ADMIN_USERNAME:-admin}
       LOGSENTINEL_ADMIN_EMAIL: ${LOGSENTINEL_ADMIN_EMAIL:-admin@logsentinel.local}
