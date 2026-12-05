@@ -9,7 +9,9 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.Objects;
 
@@ -22,23 +24,28 @@ public class InvestigationNote {
 
     @ManyToOne(fetch = FetchType.EAGER, optional = false)
     @JoinColumn(name = "incident_id", nullable = false)
+    @NotNull
     private Incident incident;
 
     @ManyToOne(fetch = FetchType.EAGER, optional = false)
     @JoinColumn(name = "author_id", nullable = false)
+    @NotNull
     private AppUser author;
 
     @Column(nullable = false, columnDefinition = "text")
+    @NotBlank
+    @Size(max = 10_000)
     private String content;
 
     @Column(name = "created_at", nullable = false)
+    @NotNull
     private Instant createdAt;
 
     @Column(name = "updated_at", nullable = false)
+    @NotNull
     private Instant updatedAt;
 
-    public InvestigationNote() {
-    }
+    public InvestigationNote() {}
 
     public Long getId() {
         return id;
@@ -90,8 +97,7 @@ public class InvestigationNote {
 
     @Override
     public boolean equals(Object other) {
-        return other instanceof InvestigationNote note
-                && Objects.equals(id, note.id);
+        return other instanceof InvestigationNote note && Objects.equals(id, note.id);
     }
 
     @Override

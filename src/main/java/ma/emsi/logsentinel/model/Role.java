@@ -8,7 +8,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-
+import jakarta.validation.constraints.NotNull;
 import java.util.Objects;
 
 @Entity
@@ -20,10 +20,10 @@ public class Role {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "name", nullable = false, unique = true, length = 32)
+    @NotNull
     private RoleName name;
 
-    public Role() {
-    }
+    public Role() {}
 
     public Role(Long id, RoleName name) {
         this.id = id;
@@ -48,8 +48,7 @@ public class Role {
 
     @Override
     public boolean equals(Object other) {
-        return other instanceof Role role
-                && Objects.equals(id, role.id);
+        return other instanceof Role role && Objects.equals(id, role.id);
     }
 
     @Override

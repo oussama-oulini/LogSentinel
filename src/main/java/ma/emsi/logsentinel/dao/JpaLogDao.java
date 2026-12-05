@@ -1,13 +1,12 @@
 package ma.emsi.logsentinel.dao;
 
+import java.time.Instant;
+import java.util.List;
 import ma.emsi.logsentinel.model.LogType;
 import ma.emsi.logsentinel.model.SecurityLog;
 import ma.emsi.logsentinel.model.Severity;
 import ma.emsi.logsentinel.persistence.JpaPersistence;
 import ma.emsi.logsentinel.util.SearchCriteria;
-
-import java.time.Instant;
-import java.util.List;
 
 public class JpaLogDao extends AbstractJpaDao<SecurityLog, Long> implements LogDao {
     public JpaLogDao(JpaPersistence persistence) {
@@ -26,6 +25,13 @@ public class JpaLogDao extends AbstractJpaDao<SecurityLog, Long> implements LogD
         if (criteria != null && criteria.ipAddress() != null) {
             query.append(" and log.sourceIp = :ipAddress");
         }
+        String keyword = criteria == null ? null : LikePatterns.contains(criteria.keyword());
+        if (keyword != null) {
+            query.append(
+                    " and (lower(log.rawLine) like :keyword escape '!'"
+                            + " or lower(log.description) like :keyword escape '!'"
+                            + " or lower(log.username) like :keyword escape '!')");
+        }
         if (criteria != null && criteria.from() != null) {
             query.append(" and log.occurredAt >= :from");
         }
@@ -34,42 +40,48 @@ public class JpaLogDao extends AbstractJpaDao<SecurityLog, Long> implements LogD
         }
         query.append(" order by log.occurredAt desc");
 
-        return persistence.withEntityManager(entityManager -> {
-            var typedQuery = entityManager.createQuery(query.toString(), SecurityLog.class);
-            if (type != null) {
-                typedQuery.setParameter("type", type);
-            }
-            if (severity != null) {
-                typedQuery.setParameter("severity", severity);
-            }
-            if (criteria != null && criteria.ipAddress() != null) {
-                typedQuery.setParameter("ipAddress", criteria.ipAddress());
-            }
-            if (criteria != null && criteria.from() != null) {
-                typedQuery.setParameter("from", criteria.from());
-            }
-            if (criteria != null && criteria.to() != null) {
-                typedQuery.setParameter("to", criteria.to());
-            }
-            typedQuery.setFirstResult(criteria == null ? 0 : criteria.offset());
-            typedQuery.setMaxResults(criteria == null ? 20 : criteria.size());
-            return typedQuery.getResultList();
-        });
+        return persistence.withEntityManager(
+                entityManager -> {
+                    var typedQuery = entityManager.createQuery(query.toString(), SecurityLog.class);
+                    if (type != null) {
+                        typedQuery.setParameter("type", type);
+                    }
+                    if (severity != null) {
+                        typedQuery.setParameter("severity", severity);
+                    }
+                    if (criteria != null && criteria.ipAddress() != null) {
+                        typedQuery.setParameter("ipAddress", criteria.ipAddress());
+                    }
+                    if (keyword != null) {
+                        typedQuery.setParameter("keyword", keyword);
+                    }
+                    if (criteria != null && criteria.from() != null) {
+                        typedQuery.setParameter("from", criteria.from());
+                    }
+                    if (criteria != null && criteria.to() != null) {
+                        typedQuery.setParameter("to", criteria.to());
+                    }
+                    typedQuery.setFirstResult(criteria == null ? 0 : criteria.offset());
+                    typedQuery.setMaxResults(criteria == null ? 20 : criteria.size());
+                    return typedQuery.getResultList();
+                });
     }
 
     @Override
     public long countFailedLoginsPerIp(String ipAddress, Instant from, Instant to) {
-        return persistence.withEntityManager(entityManager ->
-                entityManager.createQuery(
-                                "select count(log) from SecurityLog log "
-                                        + "where log.type = :type and log.sourceIp = :ipAddress "
-                                        + "and log.occurredAt >= :from and log.occurredAt <= :to",
-                                Long.class)
-                        .setParameter("type", LogType.LOGIN_FAILED)
-                        .setParameter("ipAddress", ipAddress)
-                        .setParameter("from", from)
-                        .setParameter("to", to)
-                        .getSingleResult());
+        return persistence.withEntityManager(
+                entityManager ->
+                        entityManager
+                                .createQuery(
+                                        "select count(log) from SecurityLog log "
+                                                + "where log.type = :type and log.sourceIp = :ipAddress "
+                                                + "and log.occurredAt >= :from and log.occurredAt <= :to",
+                                        Long.class)
+                                .setParameter("type", LogType.LOGIN_FAILED)
+                                .setParameter("ipAddress", ipAddress)
+                                .setParameter("from", from)
+                                .setParameter("to", to)
+                                .getSingleResult());
     }
 
     @Override
@@ -93,10 +105,12 @@ public class JpaLogDao extends AbstractJpaDao<SecurityLog, Long> implements LogD
 
     @Override
     public List<SecurityLog> findAll() {
-        return persistence.withEntityManager(entityManager ->
-                entityManager.createQuery(
-                                "select log from SecurityLog log order by log.occurredAt desc",
-                                SecurityLog.class)
-                        .getResultList());
+        return persistence.withEntityManager(
+                entityManager ->
+                        entityManager
+                                .createQuery(
+                                        "select log from SecurityLog log order by log.occurredAt desc",
+                                        SecurityLog.class)
+                                .getResultList());
     }
 }

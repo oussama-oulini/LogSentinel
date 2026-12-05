@@ -14,6 +14,7 @@
         <junit.version>5.10.2</junit.version>
         <hibernate.version>6.6.5.Final</hibernate.version>
         <flyway.version>10.20.1</flyway.version>
+        <hibernate-validator.version>8.0.1.Final</hibernate-validator.version>
     </properties>
 
     <dependencies>
@@ -31,6 +32,18 @@
             <groupId>org.flywaydb</groupId>
             <artifactId>flyway-database-postgresql</artifactId>
             <version>${flyway.version}</version>
+        </dependency>
+        <!-- Bean Validation: the reference implementation plus the EL engine for message interpolation.
+             Hibernate ORM also checks these constraints automatically before insert and update. -->
+        <dependency>
+            <groupId>org.hibernate.validator</groupId>
+            <artifactId>hibernate-validator</artifactId>
+            <version>${hibernate-validator.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.glassfish.expressly</groupId>
+            <artifactId>expressly</artifactId>
+            <version>5.0.0</version>
         </dependency>
         <dependency>
             <groupId>org.postgresql</groupId>
@@ -84,6 +97,7 @@
                     <java>
                         <googleJavaFormat>
                             <version>1.22.0</version>
+                            <style>AOSP</style>
                         </googleJavaFormat>
                     </java>
                 </configuration>

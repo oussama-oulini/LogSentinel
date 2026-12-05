@@ -8,7 +8,9 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.Objects;
 
@@ -21,35 +23,43 @@ public class SecurityLog {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "log_type", nullable = false, length = 40)
+    @NotNull
     private LogType type;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 32)
+    @NotNull
     private Severity severity;
 
     @Column(name = "source_ip", length = 45)
+    @Size(max = 45)
     private String sourceIp;
 
     @Column(name = "raw_line", nullable = false, columnDefinition = "text")
+    @NotBlank
     private String rawLine;
 
     @Column(nullable = false, length = 255)
+    @NotBlank
+    @Size(max = 255)
     private String source;
 
     @Column(length = 120)
+    @Size(max = 120)
     private String username;
 
     @Column(columnDefinition = "text")
     private String description;
 
     @Column(name = "occurred_at", nullable = false)
+    @NotNull
     private Instant occurredAt;
 
     @Column(name = "imported_at", nullable = false)
+    @NotNull
     private Instant importedAt;
 
-    public SecurityLog() {
-    }
+    public SecurityLog() {}
 
     public Long getId() {
         return id;
@@ -133,8 +143,7 @@ public class SecurityLog {
 
     @Override
     public boolean equals(Object other) {
-        return other instanceof SecurityLog log
-                && Objects.equals(id, log.id);
+        return other instanceof SecurityLog log && Objects.equals(id, log.id);
     }
 
     @Override

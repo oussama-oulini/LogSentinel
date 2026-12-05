@@ -10,41 +10,58 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
-
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.Objects;
 
 @Entity
-@Table(name = "app_user", uniqueConstraints = {
-        @UniqueConstraint(name = "uk_app_user_username", columnNames = "username"),
-        @UniqueConstraint(name = "uk_app_user_email", columnNames = "email")
-})
+@Table(
+        name = "app_user",
+        uniqueConstraints = {
+            @UniqueConstraint(name = "uk_app_user_username", columnNames = "username"),
+            @UniqueConstraint(name = "uk_app_user_email", columnNames = "email")
+        })
 public class AppUser {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @Column(nullable = false, length = 120)
+    @NotBlank
+    @Size(min = 3, max = 120)
+    @Pattern(
+            regexp = "[A-Za-z0-9._-]+",
+            message = "may only contain letters, digits, dots, dashes and underscores")
     private String username;
 
     @Column(nullable = false, length = 320)
+    @NotBlank
+    @Email
+    @Size(max = 320)
     private String email;
 
     @Column(name = "password_hash", nullable = false, length = 100)
+    @NotBlank
+    @Size(max = 100)
     private String passwordHash;
 
     @ManyToOne(fetch = FetchType.EAGER, optional = false)
     @JoinColumn(name = "role_id", nullable = false)
+    @NotNull
     private Role role;
 
     @Column(nullable = false)
     private boolean active;
 
     @Column(name = "created_at", nullable = false)
+    @NotNull
     private Instant createdAt;
 
-    public AppUser() {
-    }
+    public AppUser() {}
 
     public Long getId() {
         return id;
@@ -108,8 +125,7 @@ public class AppUser {
 
     @Override
     public boolean equals(Object other) {
-        return other instanceof AppUser user
-                && Objects.equals(id, user.id);
+        return other instanceof AppUser user && Objects.equals(id, user.id);
     }
 
     @Override
