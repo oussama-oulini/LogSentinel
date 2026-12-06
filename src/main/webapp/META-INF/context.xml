@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Tomcat-specific settings: the session cookie is not sent on cross-site form posts
+     (defence in depth on top of the CSRF tokens), but links from other sites still work. -->
+<Context>
+    <CookieProcessor className="org.apache.tomcat.util.http.Rfc6265CookieProcessor"
+                     sameSiteCookies="lax"/>
+</Context>

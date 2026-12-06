@@ -17,7 +17,8 @@ public enum IncidentStatus {
             return this == OPEN;
         }
         if (next == RESOLVED) {
-            return this == IN_PROGRESS
+            // CRITICAL incidents must go through UNDER_REVIEW before resolution.
+            return (this == IN_PROGRESS && severity != Severity.CRITICAL)
                     || (this == UNDER_REVIEW && severity == Severity.CRITICAL);
         }
         return false;

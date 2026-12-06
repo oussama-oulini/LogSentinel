@@ -26,6 +26,8 @@ docker-data/
 
 # Logs
 *.log
+# ...except the sample files used to demonstrate log import.
+!samples/*.log
 
 # Operating system files
 .DS_Store

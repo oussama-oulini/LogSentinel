@@ -1,6 +1,7 @@
 package ma.emsi.logsentinel.dao;
 
 import jakarta.persistence.EntityManager;
+import java.util.List;
 import ma.emsi.logsentinel.model.Incident;
 import ma.emsi.logsentinel.model.IncidentHistory;
 import ma.emsi.logsentinel.persistence.JpaPersistence;
@@ -16,8 +17,23 @@ public class JpaHistoryDao extends AbstractJpaDao<IncidentHistory, Long> impleme
             throw new UnsupportedOperationException("Incident history is immutable");
         }
         return persistence.inTransaction(
-                () -> persistence.withEntityManager(
-                        entityManager -> saveHistory(entityManager, history)));
+                () ->
+                        persistence.withEntityManager(
+                                entityManager -> saveHistory(entityManager, history)));
+    }
+
+    @Override
+    public List<IncidentHistory> findByIncident(Long incidentId) {
+        return persistence.withEntityManager(
+                entityManager ->
+                        entityManager
+                                .createQuery(
+                                        "select history from IncidentHistory history"
+                                                + " where history.incident.id = :incidentId"
+                                                + " order by history.changedAt, history.id",
+                                        IncidentHistory.class)
+                                .setParameter("incidentId", incidentId)
+                                .getResultList());
     }
 
     @Override
@@ -30,8 +46,8 @@ public class JpaHistoryDao extends AbstractJpaDao<IncidentHistory, Long> impleme
             throw new IllegalArgumentException(
                     "Incident history must reference a persisted incident");
         }
-        history.setIncident(entityManager.getReference(
-                Incident.class, history.getIncident().getId()));
+        history.setIncident(
+                entityManager.getReference(Incident.class, history.getIncident().getId()));
         entityManager.persist(history);
         return history;
     }

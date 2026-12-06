@@ -1,41 +1,154 @@
 # LogSentinel
 
-LogSentinel is a Java 17 and Maven project for monitoring and managing logs. It
-uses PostgreSQL with Hibernate/JPA and applies schema migrations with Flyway.
+LogSentinel is a security incident reporting application (EMSI project #27,
+*Signalement d'incidents de sécurité*). It imports SSH and web server logs,
+runs detection rules on every line, opens incident tickets automatically,
+assigns them to analysts, and follows each incident through an audited
+investigation workflow up to its resolution.
 
-## Requirements
+It is a Jakarta EE web application (Servlet 6, JSP/JSTL) with JPA/Hibernate on
+PostgreSQL, packaged as a war and served by Tomcat 10.1.
 
-- Java 17
-- Maven 3.8 or later
-- Docker Desktop or Docker Engine with Docker Compose
+## Quick start (demo)
 
-## Local setup
+Requirements: Docker Desktop or Docker Engine with Docker Compose. Nothing else
+is needed: the image builds the application with JDK 17 and Maven.
 
-1. Copy the example environment file:
+```powershell
+Copy-Item .env.example .env
+docker compose --profile app up -d --build --wait
+```
+
+Open <http://localhost:8080> and sign in with a demo account:
+
+| Account | Password | Role |
+|---|---|---|
+| `demo.admin` | `Admin#Demo2026` | Administrator |
+| `sara.analyst` | `Analyst#Demo2026` | Analyst |
+| `youssef.analyst` | `Analyst#Demo2026` | Analyst |
+| `karim.analyst` | `Analyst#Demo2026` | Analyst |
+| `nadia.analyst` | `Analyst#Demo2026` | Analyst, disabled (sign-in refused) |
+
+The demo data set (`src/main/resources/db/demo/V2__seed_demo_data.sql`) adds
+these accounts, six detection rules, twelve incidents in every status with
+their events, notes and history, and two weeks of ordinary log traffic. All
+dates are relative to the moment it is loaded, so the dashboard shows recent
+activity.
+
+> These passwords are public. The demo data is loaded only when
+> `LOGSENTINEL_DEMO_DATA=true` (the Compose default for the `app` profile).
+> Set `LOGSENTINEL_DEMO_DATA=false` for any real installation.
+
+### Try the detection engine
+
+1. Sign in as `demo.admin` and open **Import logs**.
+2. Import `samples/auth.log` with the format **SSH authentication log**. It
+   holds an SSH brute force (seven failed logins in two minutes from
+   `198.51.100.23`) and a login attempt from the known malicious address
+   `203.0.113.66`.
+3. Import `samples/access.log` with the format **Apache / Nginx access log**.
+   It holds WordPress login probing, a `.env` probe and a path traversal to
+   `/etc/passwd`.
+4. Open **Incidents**: each attack opened an incident, assigned to the least
+   loaded analyst. Repeated hits from the same source within the rule's time
+   window are grouped into the same incident.
+5. Sign in as the assigned analyst, move the incident to **IN_PROGRESS**, add an
+   investigation note and resolve it. A CRITICAL incident must first be moved
+   to **UNDER_REVIEW** by an administrator.
+
+Stop everything with `docker compose --profile app down`. Add `--volumes` to
+delete the database as well; the demo data is loaded again on the next start.
+
+## Features
+
+| Requirement | Implementation |
+|---|---|
+| Authentication and roles | Sign-in with BCrypt password hashes; `ADMIN` and `ANALYST` roles checked by filters and again by every service |
+| CRUD on the core entities | Users, detection rules, incidents, investigation notes, security logs (import, search, delete) |
+| Business rules | Log parsing, rule engine (threshold count, blocked IP, sensitive URL), automatic incident creation and grouping, assignment to the least loaded analyst, status workflow with an audit history |
+| Dashboard | Key figures and charts (incidents per day, by status, by severity, top source IPs, most triggered rules, logs by type), scoped to the analyst's own incidents |
+| Search and filters | Incidents by status, severity, analyst, IP, text and dates; logs by type, severity, IP, text and dates |
+| Export | Incidents and logs as CSV or PDF, with the filters of the list page |
+| Validation and errors | Bean Validation on entities and forms; error pages for 400, 403, 404, 409 and 500 without internal details |
+| Demo data | Optional seed migration and sample log files |
+
+Incident workflow: `OPEN` → `IN_PROGRESS` → `RESOLVED`. A `CRITICAL` incident
+goes `IN_PROGRESS` → `UNDER_REVIEW` (administrator) → `RESOLVED`. An incident
+can only be resolved once it has an investigation note; notes become read-only
+after resolution.
+
+Security measures: CSRF tokens on every form, session id renewed at sign-in,
+`HttpOnly` and `SameSite=Lax` session cookie, strict Content-Security-Policy
+(no inline scripts, Chart.js served by the application), escaped output in
+every view, identical answers for unknown users and wrong passwords, and
+CSV exports protected against formula injection. Set `<secure>true</secure>` in
+`src/main/webapp/WEB-INF/web.xml` when the application is served over HTTPS.
+
+## Architecture
+
+```
+src/main/java/ma/emsi/logsentinel
+├── model        JPA entities and enums (AppUser, Role, DetectionRule, SecurityLog,
+│                SecurityEvent, Incident, IncidentHistory, InvestigationNote)
+├── dao          DAO interfaces and JPA implementations, dashboard statistics
+├── parser       SSH (syslog/ISO) and Apache/Nginx log line parsers
+├── detection    Rule evaluators, one per rule type
+├── service      Business rules: detection engine, incidents, notes, rules,
+│                users, authentication, dashboard; form DTOs
+├── export       CSV and PDF exporters
+├── persistence  Flyway migrations and the JPA persistence unit
+├── util         Validation, permissions, filters, pagination
+└── web          Startup listener, filters (security headers, errors,
+                 authentication, CSRF, admin area) and servlets
+src/main/webapp  JSP/JSTL views, CSS and JavaScript
+src/main/resources/db/migration  Schema migrations (Flyway)
+src/main/resources/db/demo       Demonstration data (optional)
+samples/         Log files for the import demo
+```
+
+Layers call downward only: servlets → services → DAOs → JPA. Services check
+permissions and business rules, so they stay correct whatever calls them.
+
+Tech stack: Java 17, Jakarta Servlet 6.0, JSP 3.1 and JSTL 3.0, Tomcat 10.1,
+Hibernate ORM 6.6, Hibernate Validator 8, PostgreSQL 16, Flyway 10, jBCrypt,
+OpenPDF, Chart.js 4, JUnit 5 and Mockito.
+
+## Configuration
+
+The application reads environment variables (Compose takes them from `.env`):
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `DATABASE_URL` | set by Compose | `postgresql://user:password@host:port/database` |
+| `LOGSENTINEL_DEMO_DATA` | `true` with Compose | Load the demo data set once |
+| `LOGSENTINEL_ADMIN_USERNAME` | `admin` | First administrator, created at startup only when no active administrator exists |
+| `LOGSENTINEL_ADMIN_EMAIL` | `admin@logsentinel.local` | Its email |
+| `LOGSENTINEL_ADMIN_PASSWORD` | empty | Its password (at least 8 characters); empty means no account is created |
+| `LOGSENTINEL_HTTP_PORT` | `8080` | Port of the web application |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_PORT` | development values | PostgreSQL container |
+
+Flyway applies the schema migrations from `src/main/resources/db/migration` at
+startup and Hibernate only validates the schema. The demo data has its own
+history table (`flyway_demo_history`), so turning it on or off never affects the
+schema history. Migration `V1` is for an empty database: back up and reconcile
+an existing database before pointing the application at it.
+
+## Development
+
+Requirements: Java 17, Maven 3.8 or later, Docker.
+
+1. Start PostgreSQL only:
 
    ```powershell
    Copy-Item .env.example .env
-   ```
-
-2. Start PostgreSQL and wait for its health check:
-
-   ```powershell
    docker compose up -d --wait
-   docker compose ps
    ```
 
-   Compose creates a persistent volume named `logsentinel_pgdata`. The
-   development defaults are `logsentinel_user` / `logsentinel_pass` and the
-   `logsentinel` database on port `5432`. Change the values in `.env` if needed.
-   Do not use these development credentials for a shared or production
-   database.
+   If another PostgreSQL already uses port `5432`, change `POSTGRES_PORT` in
+   `.env` and the port in `DATABASE_URL` to match.
 
-   If you already have PostgreSQL running on host port `5432`, do not start a
-   second container on that port. Stop the other container yourself, or change
-   `POSTGRES_PORT` in `.env` and update the port in `DATABASE_URL` to match.
-
-3. Set the database URL in the current PowerShell session and run the test
-   suite, including the opt-in PostgreSQL migration and JPA integration test:
+2. Run the formatting check and the tests, including the PostgreSQL integration
+   tests:
 
    ```powershell
    $env:DATABASE_URL = "postgresql://logsentinel_user:logsentinel_pass@localhost:5432/logsentinel"
@@ -45,30 +158,20 @@ uses PostgreSQL with Hibernate/JPA and applies schema migrations with Flyway.
    Remove-Item Env:LOGSENTINEL_TEST_DATABASE
    ```
 
-   The Java process reads environment variables; it does not automatically
-   load `.env`. Set `DATABASE_URL` in your shell as shown, using the values
-   configured in `.env`. Percent-encode reserved characters in URL credentials.
-   Flyway applies versioned migrations from `src/main/resources/db/migration`;
-   Hibernate validates the resulting schema and does not create or update it.
-   The application should create one `JpaPersistence` with
-   `JpaPersistence.fromEnvironment()`, share it with its JPA DAOs, and close it
-   when shutting down. This call runs Flyway before creating the Hibernate
-   `EntityManagerFactory`.
-
-   Migration `V1` is for an empty database. If a database already contains
-   application tables or data, back it up and reconcile or baseline its schema
-   before starting the application; do not apply `V1` blindly.
-
-4. Stop the Compose service when finished:
+   Without `LOGSENTINEL_TEST_DATABASE=true` the database tests are skipped. They
+   write test data, including the demo data set, into the database they use.
+   Apply the code style with `mvn spotless:apply` (google-java-format, AOSP
+   style). The formatter needs JDK 17 to 21; with a newer JDK, run Maven in
+   Docker:
 
    ```powershell
-   docker compose down
+   docker run --rm -v "${PWD}:/workspace" -v "$env:USERPROFILE\.m2:/root/.m2" -w /workspace maven:3.9-eclipse-temurin-17 mvn --batch-mode spotless:apply verify
    ```
 
-   To remove the database and all its data as well:
+3. Rebuild and redeploy the application after a change:
 
    ```powershell
-   docker compose down --volumes
+   docker compose --profile app up -d --build --wait
    ```
 
 ## Trunk-based development

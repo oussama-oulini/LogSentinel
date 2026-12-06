@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<taglib xmlns="https://jakarta.ee/xml/ns/jakartaee"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-jsptaglibrary_3_0.xsd"
+        version="3.0">
+    <tlib-version>1.0</tlib-version>
+    <short-name>ls</short-name>
+    <uri>https://logsentinel.emsi.ma/functions</uri>
+
+    <function>
+        <name>datetime</name>
+        <function-class>ma.emsi.logsentinel.web.ViewFunctions</function-class>
+        <function-signature>java.lang.String datetime(java.time.Instant)</function-signature>
+    </function>
+    <function>
+        <name>css</name>
+        <function-class>ma.emsi.logsentinel.web.ViewFunctions</function-class>
+        <function-signature>java.lang.String css(java.lang.Object)</function-signature>
+    </function>
+</taglib>

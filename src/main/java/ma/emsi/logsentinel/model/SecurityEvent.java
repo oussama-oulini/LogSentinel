@@ -14,7 +14,8 @@ import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.Objects;
@@ -29,6 +30,7 @@ public class SecurityEvent {
 
     @ManyToOne(fetch = FetchType.EAGER, optional = false)
     @JoinColumn(name = "rule_id", nullable = false)
+    @NotNull
     private DetectionRule rule;
 
     @ManyToOne(fetch = FetchType.EAGER)
@@ -43,20 +45,22 @@ public class SecurityEvent {
     private Set<SecurityLog> evidenceLogs = new LinkedHashSet<>();
 
     @Column(name = "source_ip", length = 45)
+    @Size(max = 45)
     private String sourceIp;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 32)
+    @NotNull
     private Severity severity;
 
     @Column(name = "detected_at", nullable = false)
+    @NotNull
     private Instant detectedAt;
 
     @Column(columnDefinition = "text")
     private String description;
 
-    public SecurityEvent() {
-    }
+    public SecurityEvent() {}
 
     public Long getId() {
         return id;
@@ -124,8 +128,7 @@ public class SecurityEvent {
 
     @Override
     public boolean equals(Object other) {
-        return other instanceof SecurityEvent event
-                && Objects.equals(id, event.id);
+        return other instanceof SecurityEvent event && Objects.equals(id, event.id);
     }
 
     @Override
