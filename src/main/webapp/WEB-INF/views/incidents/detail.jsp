@@ -30,6 +30,30 @@
     </c:if>
 </section>
 
+<section class="card ai-triage-card" aria-labelledby="ai-triage-title">
+    <div class="page-head">
+        <div>
+            <h2 id="ai-triage-title">AI-assisted triage</h2>
+            <p class="muted">Generate an incident summary and read-only investigation suggestions with your local Ollama model.</p>
+        </div>
+        <button type="button" class="secondary" data-ai-triage
+                data-endpoint="${ctx}/incidents/${incident.id}/ai-triage"
+                data-csrf-token="${fn:escapeXml(csrfToken)}">
+            Generate triage
+        </button>
+    </div>
+    <p class="ai-disclaimer">Suggestions are AI-generated and may be inaccurate. Review them before taking action. Incident data is sent to your configured Ollama instance and is not saved by LogSentinel.</p>
+    <div class="ai-triage-result" data-ai-result aria-live="polite" hidden>
+        <p class="flash flash-error" data-ai-error role="alert" hidden></p>
+        <div data-ai-content hidden>
+            <h3>Incident summary</h3>
+            <p class="pre" data-ai-summary></p>
+            <h3>Suggested investigation steps</h3>
+            <ol data-ai-steps></ol>
+        </div>
+    </div>
+</section>
+
 <c:if test="${not resolved}">
     <section class="card actions">
         <h2>Actions</h2>

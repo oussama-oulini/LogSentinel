@@ -17,6 +17,7 @@
         <flyway.version>10.20.1</flyway.version>
         <chartjs.version>4.4.1</chartjs.version>
         <hibernate-validator.version>8.0.1.Final</hibernate-validator.version>
+        <jackson.version>2.17.2</jackson.version>
     </properties>
 
     <dependencies>
@@ -82,6 +83,11 @@
             <groupId>org.glassfish.expressly</groupId>
             <artifactId>expressly</artifactId>
             <version>5.0.0</version>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <version>${jackson.version}</version>
         </dependency>
         <dependency>
             <groupId>org.postgresql</groupId>

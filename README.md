@@ -59,6 +59,64 @@ activity.
 Stop everything with `docker compose --profile app down`. Add `--volumes` to
 delete the database as well; the demo data is loaded again on the next start.
 
+## Local development with containerized Tomcat
+
+This profile runs PostgreSQL and the official Tomcat 10.1 image without building
+the LogSentinel application image. Build the WAR locally first, using IntelliJ's
+Maven tool window (`package`) or:
+
+```powershell
+mvn --batch-mode -DskipTests package
+```
+
+Then start the development services:
+
+```powershell
+docker compose --profile dev up -d --wait
+```
+
+Open <http://localhost:8080>. The WAR is mounted as `ROOT.war`, so the app is
+deployed at `/`. Port `5005` is bound only to localhost for IntelliJ remote
+debugging; create a **Remote JVM Debug** configuration for `localhost:5005`.
+The development profile does not compile source code or build an application
+image. After code changes, rebuild the WAR and recreate the Tomcat service:
+
+```powershell
+mvn --batch-mode -DskipTests package
+docker compose --profile dev up -d --force-recreate logsentinel-tomcat
+```
+
+Use the `dev` profile instead of the `app` profile; both use host port `8080`.
+Stop only Tomcat while leaving PostgreSQL running with
+`docker compose --profile dev stop logsentinel-tomcat`.
+
+### Optional Ollama incident triage
+
+The incident detail page has an **AI-assisted triage** action. It sends a
+bounded incident summary and up to 20 event descriptions to your configured
+Ollama instance, then displays a generated summary and read-only investigation
+suggestions. It is on demand, does not change or save incidents, and is not
+required for normal detection or incident workflows. Review all suggestions;
+model output can be inaccurate. Incident descriptions and event data are sent
+to Ollama, so use only a local or otherwise trusted endpoint.
+
+For the development profile, install and start Ollama on the host, then pull
+the default model:
+
+```powershell
+ollama pull llama3.2:3b
+```
+
+The Tomcat container uses `http://host.docker.internal:11434` by default.
+Configure `OLLAMA_BASE_URL` and `OLLAMA_MODEL` in `.env` to use another
+reachable Ollama endpoint/model. If Ollama is unavailable or the model has not
+been pulled, the rest of the application continues to work and triage shows an
+error when requested. If the Tomcat container cannot reach Ollama on Windows,
+configure Ollama's `OLLAMA_HOST` to listen on a host interface reachable from
+Docker Desktop, then restart Ollama. Binding to `0.0.0.0` exposes the service on
+all network interfaces; restrict access with Windows Firewall and do not expose
+port `11434` to untrusted networks.
+
 ## Features
 
 | Requirement | Implementation |
@@ -71,6 +129,7 @@ delete the database as well; the demo data is loaded again on the next start.
 | Export | Incidents and logs as CSV or PDF, with the filters of the list page |
 | Validation and errors | Bean Validation on entities and forms; error pages for 400, 403, 404, 409 and 500 without internal details |
 | Demo data | Optional seed migration and sample log files |
+| AI-assisted triage | Optional local Ollama summaries and read-only investigation suggestions on incident details |
 
 Incident workflow: `OPEN` → `IN_PROGRESS` → `RESOLVED`. A `CRITICAL` incident
 goes `IN_PROGRESS` → `UNDER_REVIEW` (administrator) → `RESOLVED`. An incident

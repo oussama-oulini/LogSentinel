@@ -44,5 +44,29 @@ services:
       retries: 12
       start_period: 20s
 
+  # Local development: deploy the WAR built on the host into stock Tomcat.
+  # Build target/logsentinel.war first; this service does not build an app image.
+  logsentinel-tomcat:
+    profiles: ["dev"]
+    image: tomcat:10.1-jdk17-temurin
+    restart: unless-stopped
+    depends_on:
+      logsentinel-db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-logsentinel_user}:${POSTGRES_PASSWORD:-logsentinel_pass}@logsentinel-db:5432/${POSTGRES_DB:-logsentinel}
+      LOGSENTINEL_DEMO_DATA: ${LOGSENTINEL_DEMO_DATA:-true}
+      LOGSENTINEL_ADMIN_USERNAME: ${LOGSENTINEL_ADMIN_USERNAME:-admin}
+      LOGSENTINEL_ADMIN_EMAIL: ${LOGSENTINEL_ADMIN_EMAIL:-admin@logsentinel.local}
+      LOGSENTINEL_ADMIN_PASSWORD: ${LOGSENTINEL_ADMIN_PASSWORD:-}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:3b}
+      CATALINA_OPTS: -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005
+    ports:
+      - "127.0.0.1:${LOGSENTINEL_HTTP_PORT:-8080}:8080"
+      - "127.0.0.1:${LOGSENTINEL_DEBUG_PORT:-5005}:5005"
+    volumes:
+      - ./target/logsentinel.war:/usr/local/tomcat/webapps/ROOT.war:ro
+
 volumes:
   logsentinel_pgdata:
