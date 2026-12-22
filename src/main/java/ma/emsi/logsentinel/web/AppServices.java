@@ -20,6 +20,7 @@ import ma.emsi.logsentinel.service.AuthService;
 import ma.emsi.logsentinel.service.DashboardService;
 import ma.emsi.logsentinel.service.DetectionEngine;
 import ma.emsi.logsentinel.service.IncidentService;
+import ma.emsi.logsentinel.service.IncidentTriageService;
 import ma.emsi.logsentinel.service.LogService;
 import ma.emsi.logsentinel.service.NoteService;
 import ma.emsi.logsentinel.service.RuleService;
@@ -37,6 +38,7 @@ public record AppServices(
         RuleService ruleService,
         LogService logService,
         IncidentService incidentService,
+        IncidentTriageService incidentTriageService,
         NoteService noteService,
         DashboardService dashboardService,
         AdminBootstrap adminBootstrap) {
@@ -73,6 +75,7 @@ public record AppServices(
                 new RuleService(ruleDao),
                 new LogService(logDao, new ParserRegistry(), engine, persistence),
                 incidents,
+                IncidentTriageService.fromEnvironment(),
                 new NoteService(noteDao, incidentDao),
                 new DashboardService(new JpaStatsDao(persistence), Clock.systemUTC()),
                 new AdminBootstrap(userDao, roleDao, auth));

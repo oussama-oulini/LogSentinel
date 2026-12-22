@@ -1,4 +1,16 @@
 </main>
-<footer class="footer">LogSentinel · security incident reporting</footer>
+<c:choose>
+    <c:when test="${not empty me}">
+        <footer class="workspace-footer">
+            <span>LogSentinel <span class="footer-separator">/</span> Security incident reporting</span>
+            <span>Security operations workspace</span>
+        </footer>
+    </div>
+    </div>
+    </c:when>
+    <c:otherwise>
+        <footer class="public-footer">LogSentinel <span class="footer-separator">/</span> Security incident reporting</footer>
+    </c:otherwise>
+</c:choose>
 </body>
 </html>

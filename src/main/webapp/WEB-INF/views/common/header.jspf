@@ -1,4 +1,9 @@
 <c:set var="me" value="${requestScope.currentUser}"/>
+<c:set var="currentPath" value="${requestScope['jakarta.servlet.forward.servlet_path']}"/>
+<c:if test="${empty currentPath}">
+    <c:set var="currentPath" value="${pageContext.request.servletPath}"/>
+</c:if>
+<c:set var="currentPathInfo" value="${requestScope['jakarta.servlet.forward.path_info']}"/>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -10,28 +15,109 @@
     <c:forEach items="${pageScripts}" var="script"><script src="${ctx}${script}" defer></script>
     </c:forEach>
 </head>
-<body>
-<header class="topbar">
-    <a class="brand" href="${ctx}/">LogSentinel</a>
-    <c:if test="${not empty me}">
-        <nav>
-            <a href="${ctx}/dashboard">Dashboard</a>
-            <a href="${ctx}/incidents">Incidents</a>
-            <a href="${ctx}/logs">Logs</a>
-            <a href="${ctx}/rules">Rules</a>
-            <c:if test="${me.admin}">
-                <a href="${ctx}/logs/import">Import logs</a>
-                <a href="${ctx}/admin/users">Users</a>
-            </c:if>
-        </nav>
-        <form class="signout" method="post" action="${ctx}/logout">
-            <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}">
-            <span class="whoami"><c:out value="${me.username}"/> · <c:out value="${me.role.name}"/></span>
-            <button type="submit" class="link">Sign out</button>
-        </form>
-    </c:if>
-</header>
-<main>
+<body class="${not empty me ? 'authenticated' : 'public-page'}">
+<c:choose>
+    <c:when test="${not empty me}">
+        <div class="app-shell">
+            <button type="button" class="sidebar-scrim" aria-label="Close navigation" tabindex="-1"></button>
+            <aside class="sidebar" id="app-sidebar" aria-label="Primary navigation">
+                <a class="brand" href="${ctx}/dashboard">
+                    <span class="brand-mark" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none">
+                            <path d="M12 2.8 20 6v5.3c0 5.1-3.4 8.3-8 10-4.6-1.7-8-4.9-8-10V6l8-3.2Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+                            <path d="m8.7 12.1 2.1 2.1 4.7-4.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </span>
+                    <span class="brand-copy">LogSentinel<span>SECURITY OPERATIONS</span></span>
+                </a>
+
+                <div class="sidebar-label">Workspace</div>
+                <nav class="sidebar-nav" aria-label="Workspace">
+                    <a class="nav-link${currentPath eq '/dashboard' ? ' active' : ''}" href="${ctx}/dashboard"
+                        <c:if test="${currentPath eq '/dashboard'}">aria-current="page"</c:if>>
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/></svg>
+                        <span>Dashboard</span>
+                    </a>
+                    <a class="nav-link${fn:startsWith(currentPath, '/incidents') ? ' active' : ''}" href="${ctx}/incidents"
+                        <c:if test="${fn:startsWith(currentPath, '/incidents')}">aria-current="page"</c:if>>
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 20 6.2v5.1c0 4.9-3.3 8-8 9.7-4.7-1.7-8-4.8-8-9.7V6.2L12 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 8v4m0 3h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                        <span>Incidents</span>
+                    </a>
+                    <a class="nav-link${fn:startsWith(currentPath, '/logs') and currentPathInfo ne '/import' ? ' active' : ''}" href="${ctx}/logs"
+                        <c:if test="${fn:startsWith(currentPath, '/logs') and currentPathInfo ne '/import'}">aria-current="page"</c:if>>
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 3.5h7l5 5v12H7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M14 3.8v5h5M9 13h6m-6 3.5h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        <span>Log activity</span>
+                    </a>
+                    <c:if test="${me.admin}">
+                        <a class="nav-link${currentPathInfo eq '/import' ? ' active' : ''}" href="${ctx}/logs/import"
+                            <c:if test="${currentPathInfo eq '/import'}">aria-current="page"</c:if>>
+                            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            <span>Import logs</span>
+                        </a>
+                    </c:if>
+                </nav>
+
+                <div class="sidebar-label">Administration</div>
+                <nav class="sidebar-nav" aria-label="Administration">
+                    <a class="nav-link${fn:startsWith(currentPath, '/rules') ? ' active' : ''}" href="${ctx}/rules"
+                        <c:if test="${fn:startsWith(currentPath, '/rules')}">aria-current="page"</c:if>>
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h9m4 0h3M4 17h3m4 0h9M13 4v6M7 14v6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="15" cy="7" r="2" stroke="currentColor" stroke-width="1.7"/><circle cx="9" cy="17" r="2" stroke="currentColor" stroke-width="1.7"/></svg>
+                        <span>Detection rules</span>
+                    </a>
+                    <c:if test="${me.admin}">
+                        <a class="nav-link${fn:startsWith(currentPath, '/admin/users') ? ' active' : ''}" href="${ctx}/admin/users"
+                            <c:if test="${fn:startsWith(currentPath, '/admin/users')}">aria-current="page"</c:if>>
+                            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="9" cy="8" r="3.2" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 20v-1.3a5.5 5.5 0 0 1 11 0V20h-11Zm12-14.2a3.2 3.2 0 0 1 0 6.3m2 3.2a4.7 4.7 0 0 1 3 4.4V20h-2.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            <span>Team members</span>
+                        </a>
+                    </c:if>
+                </nav>
+
+                <div class="sidebar-bottom">
+                    <div class="profile">
+                        <span class="avatar" aria-hidden="true"><c:out value="${fn:toUpperCase(fn:substring(me.username, 0, 1))}"/></span>
+                        <span class="profile-copy">
+                            <strong><c:out value="${me.username}"/></strong>
+                            <span><c:out value="${me.role.name}"/></span>
+                        </span>
+                    </div>
+                    <form class="signout" method="post" action="${ctx}/logout">
+                        <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}">
+                        <button type="submit" class="signout-button">
+                            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M10 5H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4m5-4 4-3-4-3m4 3H9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            <span>Sign out</span>
+                        </button>
+                    </form>
+                </div>
+            </aside>
+
+            <div class="workspace">
+                <header class="topbar">
+                    <button type="button" class="sidebar-toggle" aria-controls="app-sidebar" aria-expanded="false" aria-label="Open navigation">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                    </button>
+                    <div class="topbar-copy">
+                        <span class="eyebrow">LOGSENTINEL WORKSPACE</span>
+                        <span class="topbar-title">Security operations</span>
+                    </div>
+                    <span class="topbar-mark" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none"><path d="M12 2.8 20 6v5.3c0 5.1-3.4 8.3-8 10-4.6-1.7-8-4.9-8-10V6l8-3.2Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m8.7 12.1 2.1 2.1 4.7-4.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </span>
+                </header>
+                <main class="workspace-main">
+    </c:when>
+    <c:otherwise>
+        <header class="public-header">
+            <a class="brand public-brand" href="${ctx}/login">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none"><path d="M12 2.8 20 6v5.3c0 5.1-3.4 8.3-8 10-4.6-1.7-8-4.9-8-10V6l8-3.2Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m8.7 12.1 2.1 2.1 4.7-4.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+                <span class="brand-copy">LogSentinel<span>SECURITY OPERATIONS</span></span>
+            </a>
+        </header>
+        <main class="auth-main">
+</c:otherwise>
+</c:choose>
 <c:if test="${not empty sessionScope.flash}">
     <p class="flash flash-${sessionScope.flash.kind}" role="status"><c:out value="${sessionScope.flash.message}"/></p>
     <c:remove var="flash" scope="session"/>

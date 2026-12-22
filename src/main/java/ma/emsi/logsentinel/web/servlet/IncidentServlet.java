@@ -1,5 +1,6 @@
 package ma.emsi.logsentinel.web.servlet;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
@@ -7,6 +8,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import ma.emsi.logsentinel.exception.ForbiddenException;
 import ma.emsi.logsentinel.exception.ValidationException;
 import ma.emsi.logsentinel.model.AppUser;
@@ -14,6 +16,8 @@ import ma.emsi.logsentinel.model.Incident;
 import ma.emsi.logsentinel.model.IncidentStatus;
 import ma.emsi.logsentinel.model.Severity;
 import ma.emsi.logsentinel.service.IncidentService;
+import ma.emsi.logsentinel.service.IncidentTriageService;
+import ma.emsi.logsentinel.service.TriageException;
 import ma.emsi.logsentinel.service.dto.IncidentForm;
 import ma.emsi.logsentinel.util.IncidentFilter;
 import ma.emsi.logsentinel.web.Filters;
@@ -34,10 +38,12 @@ import ma.emsi.logsentinel.web.Params;
  * POST /incidents/{id}/assign     reassign (analystId=..., admin)
  * POST /incidents/{id}/delete     delete (admin)
  * POST /incidents/{id}/notes      add an investigation note (content=...)
+ * POST /incidents/{id}/ai-triage  generate advisory Ollama triage
  * </pre>
  */
 @WebServlet("/incidents/*")
 public class IncidentServlet extends AppServlet {
+    private static final ObjectMapper JSON = new ObjectMapper();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -93,6 +99,7 @@ public class IncidentServlet extends AppServlet {
         long id = id(path.get(0));
         String target = "/incidents/" + id;
         switch (path.get(1)) {
+            case "ai-triage" -> triage(request, response, user, id);
             case "edit" -> {
                 IncidentForm form = readForm(request);
                 try {
@@ -152,6 +159,23 @@ public class IncidentServlet extends AppServlet {
                         });
             }
             default -> throw notFound();
+        }
+    }
+
+    private void triage(
+            HttpServletRequest request, HttpServletResponse response, AppUser user, long incidentId)
+            throws IOException {
+        response.setContentType("application/json");
+        response.setCharacterEncoding("UTF-8");
+        Incident incident = incidents().findById(user, incidentId);
+        try {
+            IncidentTriageService.TriageResult result =
+                    services().incidentTriageService().generate(incident);
+            response.setStatus(HttpServletResponse.SC_OK);
+            JSON.writeValue(response.getOutputStream(), result);
+        } catch (TriageException exception) {
+            response.setStatus(exception.getStatusCode());
+            JSON.writeValue(response.getOutputStream(), Map.of("error", exception.getMessage()));
         }
     }
 
